@@ -254,6 +254,8 @@ type PlanEntry struct {
 	//   - an Update of an otherwise unchanged resource whose depends_on changed: applying it records
 	//     the edges and keeps the saved state. It is likewise left out of the textual plan and counted
 	//     as unchanged.
+	//   - an Update of the resource a bind plan records: applying it saves the config as the
+	//     resource's state at ID, which the state does not have yet.
 	StateOnly   bool                     `json:"state_only,omitempty"`
 	NewState    *structvar.StructVarJSON `json:"new_state,omitempty"`
 	RemoteState any                      `json:"remote_state,omitempty"`
