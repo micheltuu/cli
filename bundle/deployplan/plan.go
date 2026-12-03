@@ -332,6 +332,10 @@ const (
 	// configs/*.yml rules under the same name) or a first deployment.deployment_id.
 	ReasonAuto = "auto"
 
+	// ReasonNoDeleteAPI: the config no longer has an element that the API has no call to remove
+	// from an existing resource (an MLflow experiment tag), so it stays on the resource.
+	ReasonNoDeleteAPI = "no_delete_api"
+
 	// Special reason that results in removing this change from the plan
 	ReasonDrop = "!drop"
 )
