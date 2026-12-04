@@ -14,6 +14,7 @@ import (
 	"github.com/databricks/cli/libs/cmdio"
 	"github.com/databricks/cli/libs/flags"
 	"github.com/databricks/cli/libs/shellquote"
+	"github.com/databricks/cli/libs/textutil"
 	"github.com/databricks/databricks-sdk-go"
 	"github.com/databricks/databricks-sdk-go/listing"
 	"github.com/databricks/databricks-sdk-go/service/files"
@@ -294,7 +295,7 @@ func runRegister(cmd *cobra.Command, opts registerOptions, pollInterval time.Dur
 	if profile := w.Config.Profile; profile != "" {
 		serve = append(serve, "-p", shellquote.BashArg(profile))
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Version %s of %s is ready. To serve it, run:\n  %s\n", stripControl(resp.ModelVersion), cfg.UCModel, strings.Join(serve, " "))
+	fmt.Fprintf(cmd.OutOrStdout(), "Version %s of %s is ready. To serve it, run:\n  %s\n", textutil.EscapeControlOneLine(resp.ModelVersion), cfg.UCModel, strings.Join(serve, " "))
 	return nil
 }
 
@@ -368,7 +369,7 @@ func registerVersion(ctx context.Context, w *databricks.WorkspaceClient, cfg *re
 		if cfg.isLoggedModel() {
 			copying, files = "copying the files of "+cfg.ModelSource, "the logged model's files"
 		}
-		failed := fmt.Sprintf("%s into version %s of %s failed", copying, stripControl(resp.ModelVersion), cfg.UCModel)
+		failed := fmt.Sprintf("%s into version %s of %s failed", copying, textutil.EscapeControlOneLine(resp.ModelVersion), cfg.UCModel)
 		// The server doesn't say why a copy failed, and it can fail for reasons that
 		// aren't the files, so the files are what to check once a retry failed too.
 		// The flag is the only sign of a retry: the server's answer doesn't say whether
@@ -394,7 +395,7 @@ func registerVersion(ctx context.Context, w *databricks.WorkspaceClient, cfg *re
 		return nil, fmt.Errorf("air models register %w while registering a version of %s.%s To continue, run:\n  %s", stopped, cfg.UCModel, continuing, registerResumeCommand(w.Config.Profile, opts, key, !show, stopped))
 	}
 	if _, ok := errors.AsType[*finalizeError](err); ok {
-		return nil, fmt.Errorf("finalizing version %s of %s failed: %w\n\nTo try again, run:\n  %s", stripControl(resp.ModelVersion), cfg.UCModel, err, resume)
+		return nil, fmt.Errorf("finalizing version %s of %s failed: %w\n\nTo try again, run:\n  %s", textutil.EscapeControlOneLine(resp.ModelVersion), cfg.UCModel, err, resume)
 	}
 	failed := fmt.Errorf("registering a version of %s with idempotency key %s failed: %w", cfg.UCModel, key, err)
 	// A retryable failure is retried with the same key, so no other version is
@@ -410,14 +411,14 @@ func registrationProgress(cfg *registerConfig, resp *registerModelPackageRespons
 	state := resp.weightsState()
 	switch state {
 	case "":
-		return fmt.Sprintf("Registering version %s of %s…", stripControl(resp.ModelVersion), cfg.UCModel)
+		return fmt.Sprintf("Registering version %s of %s…", textutil.EscapeControlOneLine(resp.ModelVersion), cfg.UCModel)
 	case stagingStateSucceeded:
-		return fmt.Sprintf("Finalizing version %s of %s…", stripControl(resp.ModelVersion), cfg.UCModel)
+		return fmt.Sprintf("Finalizing version %s of %s…", textutil.EscapeControlOneLine(resp.ModelVersion), cfg.UCModel)
 	}
 	if cfg.isLoggedModel() {
-		return fmt.Sprintf("Staging version %s of %s (%s)…", stripControl(resp.ModelVersion), cfg.UCModel, stripControl(state))
+		return fmt.Sprintf("Staging version %s of %s (%s)…", textutil.EscapeControlOneLine(resp.ModelVersion), cfg.UCModel, textutil.EscapeControlOneLine(state))
 	}
-	return fmt.Sprintf("Copying the weights into version %s of %s (%s)…", stripControl(resp.ModelVersion), cfg.UCModel, stripControl(state))
+	return fmt.Sprintf("Copying the weights into version %s of %s (%s)…", textutil.EscapeControlOneLine(resp.ModelVersion), cfg.UCModel, textutil.EscapeControlOneLine(state))
 }
 
 // registerResumeCommand is the command that continues this registration: the same
