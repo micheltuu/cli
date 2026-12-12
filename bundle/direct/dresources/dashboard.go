@@ -298,14 +298,14 @@ func (r *ResourceDashboard) DoCreate(ctx context.Context, config *DashboardState
 		// DoCreate is not retried on transient errors as DoUpdate is (see apply.go), so retry the
 		// publish here instead of trashing the new dashboard. Publishing the same draft again is
 		// harmless, so a publish that landed despite the error can be repeated.
-		publishResp, err = retry.With(ctx, retry.IsTransient, func(context.Context) (*dashboards.PublishedDashboard, error) {
+		publishResp, err = retry.With(ctx, retry.IsTransient, func(ctx context.Context) (*dashboards.PublishedDashboard, error) {
 			return r.publishDashboard(ctx, createResp.DashboardId, config)
 		})
 		if err != nil {
 			// If the publish fails, we should delete the dashboard to avoid leaving it in a bad state.
 			// Retried like DoDelete: a dashboard left behind is not in state, so every later deploy
 			// would fail with ALREADY_EXISTS on its path.
-			deleteErr := retry.Delete(ctx, apierr.IsMissing, func() error {
+			deleteErr := retry.Delete(ctx, apierr.IsMissing, func(ctx context.Context) error {
 				return r.client.Lakeview.Trash(ctx, dashboards.TrashDashboardRequest{
 					DashboardId: createResp.DashboardId,
 				})
