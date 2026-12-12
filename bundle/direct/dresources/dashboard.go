@@ -297,8 +297,9 @@ func (r *ResourceDashboard) DoCreate(ctx context.Context, config *DashboardState
 	if config.Published {
 		// DoCreate is not retried on transient errors as DoUpdate is (see apply.go), so retry the
 		// publish here instead of trashing the new dashboard. Publishing the same draft again is
-		// harmless, so a publish that landed despite the error can be repeated.
-		publishResp, err = retry.With(ctx, retry.IsTransient, func(ctx context.Context) (*dashboards.PublishedDashboard, error) {
+		// harmless, so a publish that landed despite the error can be repeated, also after its
+		// response was cut off.
+		publishResp, err = retry.With(ctx, retry.IsTransientRead, func(ctx context.Context) (*dashboards.PublishedDashboard, error) {
 			return r.publishDashboard(ctx, createResp.DashboardId, config)
 		})
 		if err != nil {
