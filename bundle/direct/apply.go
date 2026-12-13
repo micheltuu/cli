@@ -200,8 +200,9 @@ func (d *DeploymentUnit) Update(ctx context.Context, db *dstate.DeploymentState,
 	}
 
 	// With repeats the update, so the transport leaves its writes to With; its reads, such as
-	// polling the operation it starts, keep the transport's retries.
-	remoteState, err := retry.With(ctx, retry.IsTransient, func(context.Context) (any, error) {
+	// polling the operation it starts, keep the transport's retries. The writes are idempotent, so
+	// With also repeats them after a cut-off response, as the transport would.
+	remoteState, err := retry.With(ctx, retry.IsTransientRead, func(context.Context) (any, error) {
 		return d.Adapter.DoUpdate(retry.WithWritesRetried(ctx), id, newState, planEntry)
 	})
 	if err != nil {
@@ -258,7 +259,7 @@ func (d *DeploymentUnit) UpdateWithID(ctx context.Context, db *dstate.Deployment
 	var newID string
 	var remoteState any
 	// See Update for the context.
-	_, err = retry.With(ctx, retry.IsTransient, func(context.Context) (struct{}, error) {
+	_, err = retry.With(ctx, retry.IsTransientRead, func(context.Context) (struct{}, error) {
 		var e error
 		newID, remoteState, e = d.Adapter.DoUpdateWithID(retry.WithWritesRetried(ctx), oldID, newState, planEntry)
 		return struct{}{}, e
