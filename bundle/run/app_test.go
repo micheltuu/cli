@@ -19,6 +19,7 @@ import (
 	"github.com/databricks/cli/libs/vfs"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks"
 	"github.com/databricks/databricks-sdk-go/service/apps"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
@@ -270,6 +271,32 @@ func TestStopApp(t *testing.T) {
 
 	err := r.Cancel(ctx)
 	require.NoError(t, err)
+}
+
+// Records current behavior: when the app ends in ERROR instead of STOPPED,
+// Cancel reports "App is stopped!" before returning the error. It should report
+// only the error.
+func TestStopAppThatFailsToStop(t *testing.T) {
+	ctx, b, mwc := setupBundle(t)
+	ctx, stderr := cmdio.NewTestContextWithStderr(ctx)
+	appsApi := mwc.GetMockAppsAPI()
+	appsApi.EXPECT().Stop(mock.Anything, apps.StopAppRequest{
+		Name: "my_app",
+	}).Return(&apps.WaitGetAppStopped[apps.App]{
+		Poll: func(_ time.Duration, _ func(*apps.App)) (*apps.App, error) {
+			return nil, errors.New("failed to reach STOPPED, got ERROR: App failed to stop")
+		},
+	}, nil)
+
+	r := appRunner{
+		key:    "my_app",
+		bundle: b,
+		app:    b.Config.Resources.Apps["my_app"],
+	}
+
+	err := r.Cancel(ctx)
+	require.EqualError(t, err, "failed to reach STOPPED, got ERROR: App failed to stop")
+	assert.Equal(t, "✓ Stopping app my_app\n✓ App is stopped!\n", stderr.String())
 }
 
 func TestBuildAppDeploymentWithValueFrom(t *testing.T) {
