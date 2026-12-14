@@ -273,9 +273,7 @@ func TestStopApp(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Records current behavior: when the app ends in ERROR instead of STOPPED,
-// Cancel reports "App is stopped!" before returning the error. It should report
-// only the error.
+// An app that ends in ERROR instead of STOPPED must not be reported as stopped.
 func TestStopAppThatFailsToStop(t *testing.T) {
 	ctx, b, mwc := setupBundle(t)
 	ctx, stderr := cmdio.NewTestContextWithStderr(ctx)
@@ -296,7 +294,7 @@ func TestStopAppThatFailsToStop(t *testing.T) {
 
 	err := r.Cancel(ctx)
 	require.EqualError(t, err, "failed to reach STOPPED, got ERROR: App failed to stop")
-	assert.Equal(t, "✓ Stopping app my_app\n✓ App is stopped!\n", stderr.String())
+	assert.Equal(t, "✓ Stopping app my_app\n", stderr.String())
 }
 
 func TestBuildAppDeploymentWithValueFrom(t *testing.T) {
