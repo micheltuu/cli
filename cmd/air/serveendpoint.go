@@ -77,7 +77,7 @@ func (e servedEntity) withComputeOf(name string, served []observedEntity) (serve
 		return e, nil
 	}
 	s := served[0]
-	name = stripControl(name)
+	name = textutil.EscapeControlOneLine(name)
 	if e.Dedicated != nil {
 		if s.ProvisionedModelUnits <= 0 || s.ComputeProfile == "" {
 			return e, fmt.Errorf("endpoint %s doesn't report its model units, so they can't be kept: set compute.model_units to say what it should serve on", name)
@@ -443,7 +443,7 @@ func updateFailure(endpoint *servingEndpoint, entity servedEntity, state serving
 			continue
 		}
 		// The reason is the server's text, shown on one line.
-		reason = stripControl(strings.Join(strings.Fields(served.State.DeploymentStateMessage), " "))
+		reason = textutil.EscapeControlOneLine(strings.Join(strings.Fields(served.State.DeploymentStateMessage), " "))
 		failed = served.State.Deployment == serving.ServedModelStateDeploymentDeploymentFailed
 		// The logs commands read the current config when the served name is in it, so
 		// they would show that version, not this failed one. An aborted deployment gets no
