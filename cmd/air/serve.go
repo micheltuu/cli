@@ -422,7 +422,7 @@ func serveVersion(ctx context.Context, w *databricks.WorkspaceClient, name strin
 	}
 	return serveOnEndpoint(ctx, w, name, entity, watch, behindUpdate, beforeUpdate, func(endpoint *servingEndpoint) {
 		if endpoint.State != nil {
-			display.update(fmt.Sprintf("Waiting for endpoint %s (%s, %s)…", name, stripControl(string(endpoint.State.Ready)), stripControl(string(endpoint.State.ConfigUpdate))))
+			display.update(fmt.Sprintf("Waiting for endpoint %s (%s, %s)…", name, textutil.EscapeControlOneLine(string(endpoint.State.Ready)), textutil.EscapeControlOneLine(string(endpoint.State.ConfigUpdate))))
 		}
 	})
 }
