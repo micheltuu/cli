@@ -65,4 +65,4 @@ Update URL: [DATABRICKS_URL]/pipelines/[UUID]/updates/test-update-123
 [TIMESTAMP] update_progress  "Update test-update-123 is CREATED."
 
 >>> jq -c -s map(keys) out.run.json
-[["update_id"],["LastEventTime","PipelineId","Update"],["ProgressEvents"]]
+[["update_id"]]
